@@ -554,6 +554,7 @@
 
 <h1 id="devsecops-lab">devsecops-lab<a class="headerlink" href="#devsecops-lab" title="Permanent link">#</a></h1>
 <p>Une petite API traverse une chaîne DevSecOps complète, de la pull request au cluster. La CI scanne, inventorie et signe son image ; le cluster refuse toute image qui ne vient pas de cette CI ; Falco surveille ce qui tourne.</p>
+<p><img alt="Workflow de la CI : scans, image puis publication signée, tous verts" src="img/ci-graph.png" /></p>
 <h2 id="ce-que-le-lab-montre">Ce que le lab montre<a class="headerlink" href="#ce-que-le-lab-montre" title="Permanent link">#</a></h2>
 <ul>
 <li><strong>Contrôles sur chaque pull request</strong> : secrets (gitleaks), code (Semgrep), configuration (Checkov) et image (Grype). Un seul échec empêche la publication de l'image, et les constats alimentent l'onglet Security de GitHub.</li>
