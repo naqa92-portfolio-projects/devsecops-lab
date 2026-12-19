@@ -2,6 +2,8 @@
 
 Une petite API traverse une chaîne DevSecOps complète, de la pull request au cluster. La CI scanne, inventorie et signe son image ; le cluster refuse toute image qui ne vient pas de cette CI ; Falco surveille ce qui tourne.
 
+![Workflow de la CI : scans, image puis publication signée, tous verts](img/ci-graph.png)
+
 ## Ce que le lab montre
 
 - **Contrôles sur chaque pull request** : secrets (gitleaks), code (Semgrep), configuration (Checkov) et image (Grype). Un seul échec empêche la publication de l'image, et les constats alimentent l'onglet Security de GitHub.

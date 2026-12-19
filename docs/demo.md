@@ -2,6 +2,8 @@
 
 Six scénarios, à jouer après `task up`. Chaque commande échoue si la réaction attendue n'a pas lieu : `task verify` les enchaîne tous.
 
+![task verify : neuf contrôles réussis](img/verify.png)
+
 ## 1. Qui a le droit d'entrer
 
 ```bash
