@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes
+  namespace: demo
+  annotations:
+    checkov.io/skip1: CKV_K8S_14=Kyverno remplace le tag par le digest vérifié
+    checkov.io/skip2: CKV_K8S_43=Kyverno remplace le tag par le digest vérifié
+spec:
+  selector:
+    matchLabels:
+      app: notes
+  template:
+    metadata:
+      labels:
+        app: notes
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: notes
+          # Kyverno remplace ce tag par le digest dont il a vérifié la signature.
+          image: ghcr.io/naqa92-portfolio-projects/devsecops-lab/notes:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+---
+# L'application reçoit du trafic sur son port et n'en émet aucun.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: notes
+  namespace: demo
+spec:
+  podSelector:
+    matchLabels:
+      app: notes
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - port: 8080

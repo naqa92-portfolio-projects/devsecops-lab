@@ -1,0 +1,7 @@
+.devbox/
+.kube/
+.helm/
+.reports/
+.venv/
+.cache/
+site/

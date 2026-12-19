@@ -1,0 +1,4 @@
+framework: [kubernetes, dockerfile, github_actions]
+skip-path: [.devbox, .venv, .helm, .reports]
+quiet: true
+compact: true

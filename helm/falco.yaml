@@ -1,0 +1,4 @@
+driver:
+  kind: modern_ebpf
+# Sans tty, Falco garde ses alertes en tampon et la démo les attendrait plusieurs minutes.
+tty: true

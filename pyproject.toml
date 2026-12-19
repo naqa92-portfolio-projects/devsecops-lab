@@ -1,0 +1,15 @@
+[project]
+name = "devsecops-lab"
+version = "0"
+requires-python = "==3.14.*"
+
+[dependency-groups]
+docs = ["mkdocs-material==9.8.2"]
+semgrep = ["semgrep==1.188.0"]
+checkov = ["checkov==3.4.14"]
+
+[tool.uv]
+package = false
+default-groups = []
+exclude-newer = "3 days"
+conflicts = [[{ group = "semgrep" }, { group = "checkov" }]]

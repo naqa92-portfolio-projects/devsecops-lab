@@ -1,0 +1,44 @@
+# Publie les deux contre-exemples de la démo à partir de l'image signée : la même image sans signature,
+# puis la même signée par ce workflow, une identité valide mais qui n'est pas celle de ci.yml.
+name: demo-images
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  REPO: ghcr.io/naqa92-portfolio-projects/devsecops-lab
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jetify-com/devbox-install-action@05e954310554b6122a26b4880d69937f61b1eb2e # v0.16.0
+        with:
+          devbox-version: 0.23.0
+          enable-cache: true
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # Une copie par digest laisse les signatures derrière elle.
+      - name: Publish the counterexamples
+        run: |
+          digest="$(devbox run -q -- crane digest "$REPO/notes:latest")"
+          devbox run -q -- crane copy "$REPO/notes@$digest" "$REPO/demo/unsigned:latest"
+          devbox run -q -- crane copy "$REPO/notes@$digest" "$REPO/demo/foreign-signer:latest"
+          devbox run -q -- cosign sign --yes "$REPO/demo/foreign-signer@$digest"

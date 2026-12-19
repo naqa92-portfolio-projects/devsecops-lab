@@ -1,0 +1,21 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/naqa92-portfolio-projects/devsecops-lab/security/vex",
+  "author": "naqa92",
+  "timestamp": "2026-12-19T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": { "name": "CVE-2011-3374" },
+      "products": [
+        {
+          "@id": "pkg:oci/notes?repository_url=ghcr.io/naqa92-portfolio-projects/devsecops-lab/notes",
+          "subcomponents": [{ "@id": "pkg:deb/debian/apt" }, { "@id": "pkg:deb/debian/libapt-pkg7.0" }]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "La faille est dans apt-key, que apt 3 (Debian 13) ne livre plus : l'image n'a pas de /usr/bin/apt-key."
+    }
+  ]
+}

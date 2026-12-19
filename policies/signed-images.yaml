@@ -1,0 +1,51 @@
+# Chaque image du namespace demo est signée par ci.yml sur main et porte son SBOM attesté.
+# L'image admise est réécrite avec son digest : un tag déplacé après coup ne change rien.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: signed-images
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  webhookConfiguration:
+    timeoutSeconds: 30
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: demo
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+      # kubectl debug ajoute un conteneur par cette sous-ressource.
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [UPDATE]
+        resources: [pods/ephemeralcontainers]
+  matchImageReferences:
+    - glob: "*"
+  validationConfigurations:
+    mutateDigest: true
+  attestors:
+    - name: ci
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subject: https://github.com/naqa92-portfolio-projects/devsecops-lab/.github/workflows/ci.yml@refs/heads/main
+        ctlog:
+          url: https://rekor.sigstore.dev
+  attestations:
+    - name: sbom
+      intoto:
+        type: https://cyclonedx.org/bom
+  variables:
+    - name: images
+      expression: >-
+        images.?containers.orValue([]) + images.?initContainers.orValue([]) + images.?ephemeralContainers.orValue([])
+  validations:
+    - expression: variables.images.all(ref, verifyImageSignatures(ref, [attestors.ci]) > 0)
+      message: image non signée par la CI de devsecops-lab
+    - expression: variables.images.all(ref, verifyAttestationSignatures(ref, attestations.sbom, [attestors.ci]) > 0)
+      message: image sans SBOM attesté par la CI de devsecops-lab

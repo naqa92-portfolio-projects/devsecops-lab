@@ -1,0 +1,123 @@
+version: '3'
+
+env:
+  KUBECONFIG: '{{.ROOT_DIR}}/.kube/config'
+  HELM_CONFIG_HOME: '{{.ROOT_DIR}}/.helm'
+  HELM_CACHE_HOME: '{{.ROOT_DIR}}/.helm/cache'
+  HELM_DATA_HOME: '{{.ROOT_DIR}}/.helm/data'
+  HELM_REPOSITORY_CONFIG: '{{.ROOT_DIR}}/.helm/repositories.yaml'
+
+vars:
+  CLUSTER: devsecops-lab
+  IMAGE: ghcr.io/naqa92-portfolio-projects/devsecops-lab/notes
+  TAG: dev
+  REPORTS: .reports
+  KYVERNO_VERSION: '3.10.0'
+  FALCO_VERSION: '9.2.2'
+
+tasks:
+  up:
+    desc: Crée le cluster kind, installe Kyverno et Falco, déploie l'application
+    cmds:
+      - task: cluster
+      - task: security
+      - task: app
+
+  cluster:
+    desc: Cluster kind à un nœud
+    status:
+      - kind get clusters | grep -qx {{.CLUSTER}}
+    cmds:
+      - mkdir -p .kube
+      - kind create cluster --config kind/cluster.yaml --wait 120s
+
+  security:
+    desc: Kyverno et ses policies, Falco
+    cmds:
+      - helm upgrade --install kyverno kyverno --repo https://kyverno.github.io/kyverno --version {{.KYVERNO_VERSION}} --namespace kyverno --create-namespace -f helm/kyverno.yaml --wait --timeout 5m
+      - helm upgrade --install falco falco --repo https://falcosecurity.github.io/charts --version {{.FALCO_VERSION}} --namespace falco --create-namespace -f helm/falco.yaml --wait --timeout 5m
+      - kubectl apply -f k8s/namespace.yaml -f policies/
+      - kubectl wait --for=jsonpath='{.status.conditionStatus.ready}'=true --timeout=120s imagevalidatingpolicy/signed-images validatingpolicy/allowed-registry
+
+  app:
+    desc: Déploie l'application signée ; Kyverno vérifie son image à l'admission
+    cmds:
+      - kubectl apply -f k8s/app.yaml
+      - kubectl -n demo rollout status deployment/notes --timeout 180s
+
+  scan:secrets:
+    desc: gitleaks sur tout l'historique git
+    cmds:
+      - mkdir -p {{.REPORTS}}
+      - gitleaks git --no-banner --redact --report-format sarif --report-path {{.REPORTS}}/secrets.sarif
+
+  scan:code:
+    desc: Semgrep (SAST) sur le code, le Dockerfile et les workflows
+    cmds:
+      - mkdir -p {{.REPORTS}}
+      - uv run --locked --only-group semgrep semgrep scan --metrics off --error --config p/bandit --config p/dockerfile --config p/github-actions --sarif-output {{.REPORTS}}/code.sarif
+
+  scan:config:
+    desc: Checkov sur les manifests Kubernetes, le Dockerfile et les workflows
+    cmds:
+      - mkdir -p {{.REPORTS}}
+      - uv run --locked --only-group checkov checkov --directory . --config-file .checkov.yaml --output cli --output sarif --output-file-path console,{{.REPORTS}}/config.sarif
+
+  image:
+    desc: Construit l'image, écrit son SBOM et la scanne
+    cmds:
+      - docker build --quiet --tag {{.IMAGE}}:{{.TAG}} app
+      - task: sbom
+      - task: scan:image
+
+  sbom:
+    desc: SBOM CycloneDX de l'image construite (Syft)
+    cmds:
+      - mkdir -p {{.REPORTS}}
+      - syft scan docker:{{.IMAGE}}:{{.TAG}} --quiet --output cyclonedx-json={{.REPORTS}}/sbom.cdx.json
+
+  scan:image:
+    desc: Grype, VEX appliqué ; échoue sur une CVE haute ou critique qui a un correctif
+    cmds:
+      - mkdir -p {{.REPORTS}}
+      - grype docker:{{.IMAGE}}:{{.TAG}} --quiet --vex security/vex.openvex.json --show-suppressed --output sarif={{.REPORTS}}/image.sarif --output table={{.REPORTS}}/image.txt
+      - grype docker:{{.IMAGE}}:{{.TAG}} --quiet --vex security/vex.openvex.json --only-fixed --fail-on high
+
+  demo:unsigned:
+    desc: Image identique mais sans signature ; Kyverno la refuse
+    cmds: [./scripts/demo.sh unsigned]
+
+  demo:foreign-signer:
+    desc: Image identique signée par un autre workflow ; Kyverno la refuse
+    cmds: [./scripts/demo.sh foreign-signer]
+
+  demo:registry:
+    desc: Image tirée de Docker Hub ; Kyverno la refuse
+    cmds: [./scripts/demo.sh registry]
+
+  demo:root:
+    desc: Image signée, pod lancé en root ; Pod Security le refuse
+    cmds: [./scripts/demo.sh root]
+
+  demo:shell:
+    desc: Shell ouvert dans l'application ; Falco alerte
+    cmds: [./scripts/demo.sh shell]
+
+  demo:vex:
+    desc: CVE écartée par la déclaration VEX relue en pull request
+    cmds: [./scripts/demo.sh vex]
+
+  verify:
+    desc: Vérifie de bout en bout ce que la documentation affirme
+    cmds:
+      - ./scripts/verify.sh
+
+  docs:
+    desc: Documentation sur http://localhost:8000
+    cmds:
+      - uv run --locked --only-group docs mkdocs serve
+
+  down:
+    desc: Supprime le cluster
+    cmds:
+      - kind delete cluster --name {{.CLUSTER}}
