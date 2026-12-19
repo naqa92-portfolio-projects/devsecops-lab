@@ -430,10 +430,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#ghcr-seul-plutot-que-harbor" class="md-nav__link">
+  <a href="#signature-sans-cle" class="md-nav__link">
     <span class="md-ellipsis">
       
-        GHCR seul plutôt que Harbor
+        Signature sans clé
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ghcr-plutot-que-harbor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GHCR plutôt que Harbor
       
     </span>
   </a>
@@ -452,17 +463,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#falco-plutot-que-kubescape" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Falco plutôt que Kubescape
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#grype-et-checkov-plutot-que-trivy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -474,10 +474,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#signature-sans-cle" class="md-nav__link">
+  <a href="#falco-plutot-que-kubescape" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Signature sans clé
+        Falco plutôt que Kubescape
       
     </span>
   </a>
@@ -496,10 +496,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#pas-de-gitops-ni-dobservabilite" class="md-nav__link">
+  <a href="#helm-et-kubectl-plutot-que-gitops" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Pas de GitOps ni d'observabilité
+        Helm et kubectl plutôt que GitOps
       
     </span>
   </a>
@@ -568,10 +568,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#ghcr-seul-plutot-que-harbor" class="md-nav__link">
+  <a href="#signature-sans-cle" class="md-nav__link">
     <span class="md-ellipsis">
       
-        GHCR seul plutôt que Harbor
+        Signature sans clé
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ghcr-plutot-que-harbor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GHCR plutôt que Harbor
       
     </span>
   </a>
@@ -590,17 +601,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#falco-plutot-que-kubescape" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Falco plutôt que Kubescape
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#grype-et-checkov-plutot-que-trivy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -612,10 +612,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#signature-sans-cle" class="md-nav__link">
+  <a href="#falco-plutot-que-kubescape" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Signature sans clé
+        Falco plutôt que Kubescape
       
     </span>
   </a>
@@ -634,10 +634,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#pas-de-gitops-ni-dobservabilite" class="md-nav__link">
+  <a href="#helm-et-kubectl-plutot-que-gitops" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Pas de GitOps ni d'observabilité
+        Helm et kubectl plutôt que GitOps
       
     </span>
   </a>
@@ -665,27 +665,32 @@
 
 
 <h1 id="decisions">Décisions<a class="headerlink" href="#decisions" title="Permanent link">#</a></h1>
-<p>Avant ce lab, j'ai construit une plateforme de gouvernance d'images complète : Harbor, Dependency-Track, Kubescape, Argo CD, OpenBao et un service Python pour les relier. Elle fonctionnait, mais la glu et ses tests pesaient plus que les contrôles eux-mêmes. Ce lab garde les contrôles et retire ce qui les entourait. Les conditions d'un retour sont dans la <a href="../roadmap/">Roadmap</a>.</p>
-<h2 id="ghcr-seul-plutot-que-harbor">GHCR seul plutôt que Harbor<a class="headerlink" href="#ghcr-seul-plutot-que-harbor" title="Permanent link">#</a></h2>
-<p><strong>Pourquoi.</strong> Harbor s'installe en quelques options. C'est ce qui vient avec qui coûte : certificats pour que Kyverno le joigne, réplication depuis GHCR, miroir sur les nœuds. Son scanner par défaut est Trivy, que j'écarte, et je n'ai pas trouvé d'adaptateur Grype mûr. Il ne resterait qu'un registre de plus entre GHCR et le cluster, alors que Kyverno vérifie les signatures directement sur GHCR.</p>
-<p><strong>Ce que ça coûte.</strong> Pas de cache local, de quotas ni de blocage du téléchargement selon les CVE. Si GHCR tombe, rien de nouveau ne démarre.</p>
-<p><strong>Aussi écarté.</strong> zot, un registre en un seul pod, plus simple que Harbor, mais dont l'image standard embarque la bibliothèque Trivy.</p>
-<h2 id="longlet-security-plutot-que-dependency-track">L'onglet Security plutôt que Dependency-Track<a class="headerlink" href="#longlet-security-plutot-que-dependency-track" title="Permanent link">#</a></h2>
-<p><strong>Pourquoi.</strong> Dependency-Track suit les SBOM dans le temps, mais il rapproche mal les paquets Debian des avis de sécurité, publiés par paquet source (<a href="https://github.com/DependencyTrack/dependency-track/issues/6132">#6132</a>). Sur <code>python:3.13-slim</code>, en décembre 2026, j'ai obtenu 4 CVE avec Dependency-Track 5.2.3, avis Debian 13 chargés, et 89 CVE Debian avec Grype. Il n'importe pas non plus OpenVEX (<a href="https://github.com/DependencyTrack/dependency-track/issues/7094">#7094</a>) : ma première version avait besoin d'un service maison pour convertir les déclarations. Grype lit OpenVEX nativement, et ce service a disparu.</p>
-<p><strong>Ce que ça coûte.</strong> Pas de vue sur plusieurs applications, ni d'alerte quand une nouvelle CVE touche une image déjà publiée. L'onglet Security n'est visible que des personnes qui ont accès en écriture au dépôt ; le résumé du job, lui, est lisible par tout compte GitHub.</p>
-<h2 id="falco-plutot-que-kubescape">Falco plutôt que Kubescape<a class="headerlink" href="#falco-plutot-que-kubescape" title="Permanent link">#</a></h2>
-<p><strong>Pourquoi.</strong> Kubescape couvre la posture, les CVE et l'exécution. Mais il juge un shell anormal par comparaison avec un profil appris, que j'avais dû écrire à la main pour ma démo. Falco a une règle prête pour ce cas. Ici, la posture est déjà contrôlée par Checkov et les CVE par Grype : il ne manquait que l'exécution.</p>
-<p><strong>Ce que ça coûte.</strong> Un shell lancé sans terminal échappe à la règle par défaut. Les alertes restent dans les logs de Falco : rien ne les route.</p>
-<h2 id="grype-et-checkov-plutot-que-trivy">Grype et Checkov plutôt que Trivy<a class="headerlink" href="#grype-et-checkov-plutot-que-trivy" title="Permanent link">#</a></h2>
-<p>Trivy fait les deux, mais sa chaîne de publication a été compromise en mars 2026 (<a href="https://github.com/advisories/GHSA-69fq-xp46-6x23">GHSA-69fq-xp46-6x23</a>). Un scanner s'exécute dans la CI, au plus près des jetons : je préfère deux outils séparés.</p>
+<p>Chaque brique couvre un contrôle qu'aucune autre ne fait déjà. Ce qui reste dehors, et ce qui justifierait de l'ajouter, est dans la <a href="../roadmap/">Roadmap</a>.</p>
 <h2 id="signature-sans-cle">Signature sans clé<a class="headerlink" href="#signature-sans-cle" title="Permanent link">#</a></h2>
-<p>Une clé privée devrait être stockée, protégée et renouvelée. Ici, l'identité du workflow fait foi et chaque signature est publique dans le journal Rekor.</p>
-<p><strong>Ce que ça coûte.</strong> Une dépendance à l'infrastructure publique de Sigstore. En environnement régulé, une clé dans un KMS prend le relais : seul le bloc <code>attestors</code> de la policy change.</p>
+<p>Une clé privée se stocke, se protège et se renouvelle. Ici, l'identité du workflow GitHub Actions fait foi : le certificat vit quelques minutes, et chaque signature est publique dans le journal Rekor.</p>
+<p><strong>Ce que ça coûte</strong> : une dépendance à l'infrastructure publique de Sigstore. En environnement régulé, une clé dans un KMS prend le relais, et seul le bloc <code>attestors</code> de la policy change.</p>
+<h2 id="ghcr-plutot-que-harbor">GHCR plutôt que Harbor<a class="headerlink" href="#ghcr-plutot-que-harbor" title="Permanent link">#</a></h2>
+<p>Kyverno lit les signatures et les SBOM directement sur GHCR, à côté du code et de la CI. Harbor apporterait un cache local, des quotas et une réplication, utiles à plusieurs équipes ou à un cluster isolé. Pour une seule image, il ajoute un registre à exploiter, avec ses certificats et sa synchronisation.</p>
+<p><strong>Ce que ça coûte</strong> : si GHCR est injoignable, aucun nouveau pod ne démarre.</p>
+<h2 id="longlet-security-plutot-que-dependency-track">L'onglet Security plutôt que Dependency-Track<a class="headerlink" href="#longlet-security-plutot-que-dependency-track" title="Permanent link">#</a></h2>
+<p>Dependency-Track suit les SBOM de tout un parc dans le temps. Pour une seule image, l'onglet Security de GitHub suffit : il garde l'historique des alertes sans serveur ni base de données.</p>
+<p>Deux limites pèsent aussi sur ce cas précis :</p>
+<ul>
+<li><strong>Paquets Debian</strong> : les avis de sécurité portent sur le paquet source, que Dependency-Track rapproche mal du paquet installé (<a href="https://github.com/DependencyTrack/dependency-track/issues/6132">#6132</a>). Sur <code>python:3.13-slim</code>, la version 5.2.3 remonte 4 CVE, contre 89 CVE Debian avec Grype (décembre 2026).</li>
+<li><strong>OpenVEX</strong> : il ne l'importe pas (<a href="https://github.com/DependencyTrack/dependency-track/issues/7094">#7094</a>), alors que Grype le lit nativement.</li>
+</ul>
+<p><strong>Ce que ça coûte</strong> : pas de vue sur plusieurs applications, ni d'alerte quand une CVE paraît après le dernier build. L'onglet n'est visible que des personnes qui ont accès en écriture au dépôt ; le résumé du job, lui, est lisible par tout compte GitHub.</p>
+<h2 id="grype-et-checkov-plutot-que-trivy">Grype et Checkov plutôt que Trivy<a class="headerlink" href="#grype-et-checkov-plutot-que-trivy" title="Permanent link">#</a></h2>
+<p>Trivy couvre à lui seul l'image et la configuration, mais sa chaîne de publication a été compromise en mars 2026 (<a href="https://github.com/advisories/GHSA-69fq-xp46-6x23">GHSA-69fq-xp46-6x23</a>). Un scanner s'exécute dans la CI, au plus près des jetons.</p>
+<p><strong>Ce que ça coûte</strong> : deux outils à tenir à jour au lieu d'un.</p>
+<h2 id="falco-plutot-que-kubescape">Falco plutôt que Kubescape<a class="headerlink" href="#falco-plutot-que-kubescape" title="Permanent link">#</a></h2>
+<p>Checkov contrôle déjà la configuration et Grype les CVE : il manque la détection à l'exécution. Falco signale un shell dans un conteneur avec ses règles par défaut. Kubescape couvre les trois sujets, mais repère ce shell par écart à un profil de comportement, à apprendre ou à écrire pour chaque application.</p>
+<p><strong>Ce que ça coûte</strong> : un shell lancé sans terminal échappe à la règle par défaut, et les alertes restent dans les logs de Falco.</p>
 <h2 id="un-seul-workflow-des-outils-epingles">Un seul workflow, des outils épinglés<a class="headerlink" href="#un-seul-workflow-des-outils-epingles" title="Permanent link">#</a></h2>
-<p>Les étapes de la chaîne sont le sujet du lab : elles se lisent dans un seul fichier. La CI et le poste prennent les mêmes outils, par <code>devbox.json</code> et <code>uv.lock</code>, donc un échec de CI se rejoue en local.</p>
-<p><strong>Ce que ça coûte.</strong> Chaque job installe tous les outils, ce qui allonge la CI. Un cache limite l'effet.</p>
-<h2 id="pas-de-gitops-ni-dobservabilite">Pas de GitOps ni d'observabilité<a class="headerlink" href="#pas-de-gitops-ni-dobservabilite" title="Permanent link">#</a></h2>
-<p><code>task up</code> installe tout avec Helm et <code>kubectl</code>. Argo CD et Grafana ajouteraient des composants sans ajouter de contrôle. L'observabilité a <a href="https://naqa92-portfolio-projects.github.io/observability-lab/">son propre lab</a>.</p>
+<p>La chaîne se lit dans un seul fichier, <code>ci.yml</code>. La CI et le poste prennent les mêmes outils aux mêmes versions, par <code>devbox.json</code> et <code>uv.lock</code> : un échec de CI se rejoue en local.</p>
+<p><strong>Ce que ça coûte</strong> : chaque job installe tous les outils. Un cache limite l'effet.</p>
+<h2 id="helm-et-kubectl-plutot-que-gitops">Helm et kubectl plutôt que GitOps<a class="headerlink" href="#helm-et-kubectl-plutot-que-gitops" title="Permanent link">#</a></h2>
+<p>Le cluster est jetable : <code>task up</code> l'installe en une commande. Argo CD corrigerait des dérives qui n'ont pas le temps d'apparaître, sans ajouter de contrôle de sécurité. L'observabilité a <a href="https://naqa92-portfolio-projects.github.io/observability-lab/">son propre lab</a>.</p>
 
 
 
