@@ -4,6 +4,8 @@ Une chaîne DevSecOps complète autour d'une petite API : la CI scanne, inventor
 
 **Documentation : https://naqa92-portfolio-projects.github.io/devsecops-lab/**
 
+🇬🇧 English documentation: https://naqa92-portfolio-projects.github.io/devsecops-lab/en/
+
 | | |
 |---|---|
 | Secrets, code, configuration | gitleaks, Semgrep et Checkov sur chaque pull request ; un échec empêche la publication |
