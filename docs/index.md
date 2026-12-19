@@ -12,7 +12,7 @@ Une petite API traverse une chaîne DevSecOps complète, de la pull request au c
 - **Une exception justifiée** : une CVE sans objet est écartée par une déclaration OpenVEX, relue en pull request. Voir [Traiter une CVE](vulnerabilites.md).
 - **Une détection à l'exécution** : un shell ouvert dans le conteneur déclenche une alerte Falco. Voir la [Démo](demo.md).
 
-Le lab reprend l'essentiel d'une plateforme de gouvernance d'images bien plus large que j'ai construite avant lui. Ce que j'en ai retiré, et pourquoi : [Décisions](decisions.md).
+Le choix de chaque brique, et ce qu'il coûte : [Décisions](decisions.md).
 
 ## Lancer le lab
 

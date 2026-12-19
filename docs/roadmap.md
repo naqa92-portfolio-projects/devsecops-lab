@@ -1,6 +1,6 @@
 # Roadmap
 
-Ce que j'ai écarté pour garder le lab lisible, et ce qui justifierait de l'ajouter. Les arguments complets sont dans les [Décisions](decisions.md).
+Ce que le lab laisse dehors pour rester lisible, et ce qui justifierait de l'ajouter. Les arguments sont dans les [Décisions](decisions.md).
 
 ## Briques écartées
 
