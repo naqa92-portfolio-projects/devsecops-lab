@@ -20,7 +20,9 @@ flowchart LR
 
 | Job | Role | Permissions |
 |---|---|---|
-| `secrets`, `code`, `config` | repository scans, in parallel | read, SARIF upload |
+| `secrets-scan` | gitleaks over the whole git history | read |
+| `lint-python` | ruff and Python dependency audit | read |
+| `code`, `config` | repository scans, in parallel | read, SARIF upload |
 | `image` | builds the image, writes its SBOM, scans it | read, SARIF upload |
 | `publish` | pushes the scanned image, signs it, attests its SBOM | GHCR write, OIDC token |
 
