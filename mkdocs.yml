@@ -40,6 +40,8 @@ theme:
         icon: material/brightness-4
         name: Mode clair
 
+exclude_docs: WORKAROUNDS.md
+
 plugins:
   - search
   - i18n:
