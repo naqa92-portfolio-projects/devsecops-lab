@@ -55,7 +55,7 @@ tasks:
     desc: Semgrep (SAST) sur le code, le Dockerfile et les workflows
     cmds:
       - mkdir -p {{.REPORTS}}
-      - uv run --locked --only-group semgrep semgrep scan --metrics off --error --config p/python --config r/python.lang.security.audit --config p/dockerfile --config p/github-actions --exclude .github/workflows/secrets-scan.yml --exclude .github/workflows/lint-python.yml --sarif-output {{.REPORTS}}/code.sarif
+      - uv run --locked --only-group semgrep semgrep scan --metrics off --error --config p/python --config r/python.lang.security.audit --config p/dockerfile --config p/github-actions --sarif-output {{.REPORTS}}/code.sarif
 
   scan:config:
     desc: Checkov sur les manifests Kubernetes, le Dockerfile et les workflows

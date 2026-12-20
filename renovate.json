@@ -1,46 +1,30 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":semanticCommits", "group:allNonMajor", "helpers:pinGitHubActionDigestsToSemver"],
-  "timezone": "Europe/Paris",
-  "schedule": ["* 0-5 * * 1"],
-  "updateNotScheduled": false,
-  "ignorePaths": [
-    "**/node_modules/**",
-    "**/bower_components/**",
-    "**/vendor/**",
-    "**/examples/**",
-    "**/__tests__/**",
-    "**/test/**",
-    "**/tests/**",
-    "**/__fixtures__/**",
-    ".github/workflows/secrets-scan.yml",
-    ".github/actions/secrets-scan/action.yml",
-    ".github/workflows/lint-python.yml",
-    ".github/actions/lint-python/action.yml"
+  "extends": [
+    "github>naqa92/ci-standards"
   ],
   "customManagers": [
     {
-      "description": "go-task/setup-task : version de Task (with.version), que l'action ne fait pas monter avec son SHA",
-      "customType": "regex",
-      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
-      "matchStrings": ["uses:[ \\t]*go-task/setup-task@[^\\n]*\\n(?:[ \\t]+[^-\\s][^\\n]*\\n)*?[ \\t]+version:[ \\t]*[\"']?(?<currentValue>\\d+\\.\\d+\\.\\d+)[\"']?"],
-      "depNameTemplate": "go-task/task",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
-    },
-    {
       "description": "devbox installé par la CI (devbox-version)",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
-      "matchStrings": ["devbox-version:[ \\t]*(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "devbox-version:[ \\t]*(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
       "depNameTemplate": "jetify-com/devbox",
       "datasourceTemplate": "github-releases"
     },
     {
       "description": "Chart Kyverno installé par task security",
       "customType": "regex",
-      "managerFilePatterns": ["/^Taskfile\\.yaml$/"],
-      "matchStrings": ["KYVERNO_VERSION: '(?<currentValue>[^']+)'"],
+      "managerFilePatterns": [
+        "/^Taskfile\\.yaml$/"
+      ],
+      "matchStrings": [
+        "KYVERNO_VERSION: '(?<currentValue>[^']+)'"
+      ],
       "depNameTemplate": "kyverno",
       "datasourceTemplate": "helm",
       "registryUrlTemplate": "https://kyverno.github.io/kyverno"
@@ -48,8 +32,12 @@
     {
       "description": "Chart Falco installé par task security",
       "customType": "regex",
-      "managerFilePatterns": ["/^Taskfile\\.yaml$/"],
-      "matchStrings": ["FALCO_VERSION: '(?<currentValue>[^']+)'"],
+      "managerFilePatterns": [
+        "/^Taskfile\\.yaml$/"
+      ],
+      "matchStrings": [
+        "FALCO_VERSION: '(?<currentValue>[^']+)'"
+      ],
       "depNameTemplate": "falco",
       "datasourceTemplate": "helm",
       "registryUrlTemplate": "https://falcosecurity.github.io/charts"
@@ -57,29 +45,31 @@
     {
       "description": "uv installé par publish-docs (UV_VERSION)",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.github/workflows/publish-docs\\.yml$/"],
-      "matchStrings": ["UV_VERSION:[ \\t]*(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "managerFilePatterns": [
+        "/^\\.github/workflows/publish-docs\\.yml$/"
+      ],
+      "matchStrings": [
+        "UV_VERSION:[ \\t]*(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
       "depNameTemplate": "astral-sh/uv",
       "datasourceTemplate": "github-releases"
     }
   ],
   "packageRules": [
-    { "description": "Patchs et digests : attendre 3 jours", "matchUpdateTypes": ["patch", "digest"], "minimumReleaseAge": "3 days" },
-    { "description": "Minors et majeures : attendre 7 jours", "matchUpdateTypes": ["minor", "major"], "minimumReleaseAge": "7 days" },
-    {
-      "description": "Task : le checksum de setup-task ne suit pas la version",
-      "matchDepNames": ["go-task/task"],
-      "groupName": "task",
-      "prBodyNotes": ["Mettre à jour `with.checksum` de `go-task/setup-task` : SHA256 de l'archive de la plateforme du runner (ligne de `task_checksums.txt` de la release), faute de quoi le job échoue."]
-    },
     {
       "description": "uv : la somme SHA256 voisine ne suit pas la version",
-      "matchDepNames": ["astral-sh/uv"],
-      "prBodyNotes": ["Mettre à jour `UV_SHA256` (`uv-x86_64-unknown-linux-gnu.tar.gz.sha256` de la release), faute de quoi le job échoue."]
+      "matchDepNames": [
+        "astral-sh/uv"
+      ],
+      "prBodyNotes": [
+        "Mettre à jour `UV_SHA256` (`uv-x86_64-unknown-linux-gnu.tar.gz.sha256` de la release), faute de quoi le job échoue."
+      ]
     },
     {
       "description": "Devbox : paquets Nix, risque de casse au packaging ; les versions du poste se montent à la main",
-      "matchManagers": ["devbox"],
+      "matchManagers": [
+        "devbox"
+      ],
       "enabled": false
     }
   ]
