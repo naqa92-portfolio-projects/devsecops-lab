@@ -16,6 +16,18 @@ env:
   IMAGE: ghcr.io/naqa92-portfolio-projects/devsecops-lab/notes
 
 jobs:
+  secrets-scan:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/secrets-scan.yml
+
+  lint-python:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/lint-python.yml
+    with:
+      working-directory: app
+
   scan:
     name: ${{ matrix.scan }}
     runs-on: ubuntu-latest
@@ -23,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scan: [secrets, code, config]
+        scan: [code, config]
     permissions:
       contents: read
       security-events: write
@@ -51,7 +63,7 @@ jobs:
           category: ${{ matrix.scan }}
 
   image:
-    needs: scan
+    needs: [secrets-scan, lint-python, scan]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

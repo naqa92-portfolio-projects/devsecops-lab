@@ -20,7 +20,9 @@ flowchart LR
 
 | Job | Rôle | Droits |
 |---|---|---|
-| `secrets`, `code`, `config` | scans du dépôt, en parallèle | lecture, envoi SARIF |
+| `secrets-scan` | gitleaks sur tout l'historique git | lecture |
+| `lint-python` | ruff et audit des dépendances Python | lecture |
+| `code`, `config` | scans du dépôt, en parallèle | lecture, envoi SARIF |
 | `image` | construit l'image, écrit son SBOM, la scanne | lecture, envoi SARIF |
 | `publish` | pousse l'image scannée, la signe, atteste son SBOM | écriture GHCR, jeton OIDC |
 

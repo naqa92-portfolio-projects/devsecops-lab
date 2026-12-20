@@ -51,7 +51,7 @@ class Handler(BaseHTTPRequestHandler):
             text = json.loads(self.rfile.read(length))["text"]
             if not isinstance(text, str) or not text.strip():
                 raise ValueError("empty text")
-        except (ValueError, KeyError, TypeError):
+        except ValueError, KeyError, TypeError:
             return self.reply(400, {"error": f'expected {{"text": "..."}} of at most {MAX_BODY} bytes'})
         self.reply(201, add(text))
 
