@@ -350,10 +350,43 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#ce-que-le-lab-montre" class="md-nav__link">
+  <a href="#ce-que-jai-construit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Ce que le lab montre
+        Ce que j’ai construit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pourquoi-ce-choix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pourquoi ce choix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ce-qui-a-casse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ce qui a cassé
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#explorer-le-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Explorer le lab
       
     </span>
   </a>
@@ -541,10 +574,43 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#ce-que-le-lab-montre" class="md-nav__link">
+  <a href="#ce-que-jai-construit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Ce que le lab montre
+        Ce que j’ai construit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pourquoi-ce-choix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pourquoi ce choix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ce-qui-a-casse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ce qui a cassé
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#explorer-le-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Explorer le lab
       
     </span>
   </a>
@@ -583,9 +649,14 @@
 
 
 <h1 id="devsecops-lab">devsecops-lab<a class="headerlink" href="#devsecops-lab" title="Permanent link">#</a></h1>
-<p>Une petite API traverse une chaîne DevSecOps complète, de la pull request au cluster. La CI scanne, inventorie et signe son image ; le cluster refuse toute image qui ne vient pas de cette CI ; Falco surveille ce qui tourne.</p>
+<h2 id="ce-que-jai-construit">Ce que j’ai construit<a class="headerlink" href="#ce-que-jai-construit" title="Permanent link">#</a></h2>
+<p>Dans ce lab personnel, j’ai relié la CI d’une API à son admission sur Kubernetes. La CI analyse le code, inventorie les composants et signe l’image. Le cluster refuse même une image signée si elle vient du mauvais workflow (<code>task demo:foreign-signer</code>). <a href="architecture/">Voir le parcours</a>.</p>
+<h2 id="pourquoi-ce-choix">Pourquoi ce choix<a class="headerlink" href="#pourquoi-ce-choix" title="Permanent link">#</a></h2>
+<p>Une signature seule ne dit pas qui a construit l’image. Je vérifie l’identité du workflow de publication avec Kyverno. J’évite de gérer une clé privée, au prix d’une dépendance à Sigstore et au registre. <a href="decisions/">Décisions</a>.</p>
+<h2 id="ce-qui-a-casse">Ce qui a cassé<a class="headerlink" href="#ce-qui-a-casse" title="Permanent link">#</a></h2>
+<p>La première publication s’est arrêtée après un scan Semgrep réussi. GitHub rejetait une sévérité textuelle dans le rapport SARIF. J’ai changé les règles Python et vérifié que le rapport puis la publication passaient. <a href="demo/#sarif">Diagnostic et retour à la normale</a>.</p>
 <p><img alt="Workflow de la CI : scans, image puis publication signée, tous verts" src="img/ci-graph.png" /></p>
-<h2 id="ce-que-le-lab-montre">Ce que le lab montre<a class="headerlink" href="#ce-que-le-lab-montre" title="Permanent link">#</a></h2>
+<h2 id="explorer-le-lab">Explorer le lab<a class="headerlink" href="#explorer-le-lab" title="Permanent link">#</a></h2>
 <ul>
 <li><strong>Contrôles sur chaque pull request</strong> : secrets (gitleaks), code (Semgrep), configuration (Checkov) et image (Grype). Un seul échec empêche la publication de l'image, et les constats alimentent l'onglet Security de GitHub.</li>
 <li><strong>Une image traçable</strong> : son SBOM est généré par Syft, puis signé avec elle par cosign, sans clé à protéger.</li>
@@ -593,7 +664,6 @@
 <li><strong>Une exception justifiée</strong> : une CVE sans objet est écartée par une déclaration OpenVEX, relue en pull request. Voir <a href="vulnerabilites/">Traiter une CVE</a>.</li>
 <li><strong>Une détection à l'exécution</strong> : un shell ouvert dans le conteneur déclenche une alerte Falco. Voir la <a href="demo/">Démo</a>.</li>
 </ul>
-<p>Le choix de chaque brique, et ce qu'il coûte : <a href="decisions/">Décisions</a>.</p>
 <h2 id="lancer-le-lab">Lancer le lab<a class="headerlink" href="#lancer-le-lab" title="Permanent link">#</a></h2>
 <p>Prérequis : Linux ou WSL2, Docker et <a href="https://www.jetify.com/devbox">devbox</a>, qui fournit les outils aux versions du dépôt.</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/naqa92-portfolio-projects/devsecops-lab.git

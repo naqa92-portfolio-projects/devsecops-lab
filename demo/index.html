@@ -406,6 +406,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sarif" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Semgrep passe, mais la publication s’arrête
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifier-les-controles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vérifier les contrôles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#1-qui-a-le-droit-dentrer" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -565,6 +587,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sarif" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Semgrep passe, mais la publication s’arrête
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifier-les-controles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vérifier les contrôles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#1-qui-a-le-droit-dentrer" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -629,6 +673,12 @@
 
 
 <h1 id="demo">Démo<a class="headerlink" href="#demo" title="Permanent link">#</a></h1>
+<h2 id="sarif">Semgrep passe, mais la publication s’arrête<a class="headerlink" href="#sarif" title="Permanent link">#</a></h2>
+<p><strong>Le problème.</strong> Au <a href="https://github.com/naqa92-portfolio-projects/devsecops-lab/actions/runs/50484085341/job/155772245289">premier passage</a>, le scan réussit. GitHub Code Scanning refuse ensuite son rapport SARIF avec <code>invalid security severity value, is not a number: Medium</code>. Les jobs de construction et de publication de l’image sont sautés.</p>
+<p><strong>Ce que j’ai fait.</strong> J’ai isolé l’échec à l’envoi du rapport et <a href="https://github.com/naqa92-portfolio-projects/devsecops-lab/commit/652e7d3ee98d3a56583ff1edff1a0fc8d05690d2">remplacé le jeu de règles Python</a> <code>p/bandit</code> par <code>p/python</code> et <code>r/python.lang.security.audit</code>. J’ai conservé les règles Dockerfile et GitHub Actions, le scan bloquant et l’envoi du rapport.</p>
+<p><strong>Pourquoi.</strong> GitHub attendait une sévérité numérique. Ignorer l’échec de l’envoi aurait permis de publier sans faire remonter les constats dans GitHub. Changer les règles modifie aussi la couverture. Un rapport accepté prouve sa compatibilité, sans garantir une détection identique.</p>
+<p><strong>Retour à la normale.</strong> Au <a href="https://github.com/naqa92-portfolio-projects/devsecops-lab/actions/runs/50484277795/job/155773865164">passage suivant</a>, le scan et l’envoi passent, puis <a href="https://github.com/naqa92-portfolio-projects/devsecops-lab/actions/runs/50484277795/job/155773839862">la publication aboutit</a>. En local, <code>devbox run -- task scan:code</code> produit <code>.reports/code.sarif</code>. Seul l’envoi vérifie que GitHub l’accepte.</p>
+<h2 id="verifier-les-controles">Vérifier les contrôles<a class="headerlink" href="#verifier-les-controles" title="Permanent link">#</a></h2>
 <p>Six scénarios, à jouer après <code>task up</code>. Chaque commande échoue si la réaction attendue n'a pas lieu : <code>task verify</code> les enchaîne tous.</p>
 <p><img alt="task verify : neuf contrôles réussis" src="../img/verify.png" /></p>
 <h2 id="1-qui-a-le-droit-dentrer">1. Qui a le droit d'entrer<a class="headerlink" href="#1-qui-a-le-droit-dentrer" title="Permanent link">#</a></h2>
