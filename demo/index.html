@@ -406,10 +406,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#sarif" class="md-nav__link">
+  <a href="#admission" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Semgrep passe, mais la publication s’arrête
+        Panne volontairement provoquée en lab — une API saine qui ne peut plus monter en charge
       
     </span>
   </a>
@@ -587,10 +587,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#sarif" class="md-nav__link">
+  <a href="#admission" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Semgrep passe, mais la publication s’arrête
+        Panne volontairement provoquée en lab — une API saine qui ne peut plus monter en charge
       
     </span>
   </a>
@@ -673,11 +673,31 @@
 
 
 <h1 id="demo">Démo<a class="headerlink" href="#demo" title="Permanent link">#</a></h1>
-<h2 id="sarif">Semgrep passe, mais la publication s’arrête<a class="headerlink" href="#sarif" title="Permanent link">#</a></h2>
-<p><strong>Le problème.</strong> Au <a href="https://github.com/naqa92-portfolio-projects/devsecops-lab/actions/runs/50484085341/job/155772245289">premier passage</a>, le scan réussit. GitHub Code Scanning refuse ensuite son rapport SARIF avec <code>invalid security severity value, is not a number: Medium</code>. Les jobs de construction et de publication de l’image sont sautés.</p>
-<p><strong>Ce que j’ai fait.</strong> J’ai isolé l’échec à l’envoi du rapport et <a href="https://github.com/naqa92-portfolio-projects/devsecops-lab/commit/652e7d3ee98d3a56583ff1edff1a0fc8d05690d2">remplacé le jeu de règles Python</a> <code>p/bandit</code> par <code>p/python</code> et <code>r/python.lang.security.audit</code>. J’ai conservé les règles Dockerfile et GitHub Actions, le scan bloquant et l’envoi du rapport.</p>
-<p><strong>Pourquoi.</strong> GitHub attendait une sévérité numérique. Ignorer l’échec de l’envoi aurait permis de publier sans faire remonter les constats dans GitHub. Changer les règles modifie aussi la couverture. Un rapport accepté prouve sa compatibilité, sans garantir une détection identique.</p>
-<p><strong>Retour à la normale.</strong> Au <a href="https://github.com/naqa92-portfolio-projects/devsecops-lab/actions/runs/50484277795/job/155773865164">passage suivant</a>, le scan et l’envoi passent, puis <a href="https://github.com/naqa92-portfolio-projects/devsecops-lab/actions/runs/50484277795/job/155773839862">la publication aboutit</a>. En local, <code>devbox run -- task scan:code</code> produit <code>.reports/code.sarif</code>. Seul l’envoi vérifie que GitHub l’accepte.</p>
+<h2 id="admission">Panne volontairement provoquée en lab — une API saine qui ne peut plus monter en charge<a class="headerlink" href="#admission" title="Permanent link">#</a></h2>
+<p>Cet exercice rend volontairement le registre inaccessible depuis Kyverno sur un cluster kind jetable. <a href="https://www.githubstatus.com/incidents/b88q5hs9vljn">Le 10 décembre 2026, GitHub a signalé des erreurs sur ses registres</a> après une perturbation réseau qui a surchargé son service DNS. Le lab reproduit la perte de connectivité avec un proxy sortant injoignable. Il ne reproduit pas la panne interne de GitHub.</p>
+<p><strong>Impact.</strong> Après la demande d’une deuxième réplique de la même version, le Deployment affichait <code>1/2</code> prêt. Le premier pod répondait toujours <code>{"status": "ok"}</code> sur <code>/healthz</code>. Si ce pod tombait, le service ne pouvait plus le remplacer.</p>
+<p><strong>Diagnostic.</strong> Un échec de téléchargement d’image aurait laissé un pod à inspecter. Le ReplicaSet en demandait deux et un seul existait. Son événement <code>FailedCreate</code> indiquait que le webhook d’admission échouait à résoudre le digest sur <code>https://ghcr.io/v2/</code> avec <code>proxyconnect</code> et <code>connection refused</code>. <a href="https://github.com/kyverno/kyverno/blob/v1.20.0/pkg/cel/policies/ivpol/engine/engine.go#L291-L320">Kyverno v1.20.0</a> bloquait dès la résolution du tag, avant tout téléchargement par le kubelet.</p>
+<p><strong>Pourquoi rétablir la connexion ?</strong> Redémarrer le pod sain risquait de faire tomber la dernière instance disponible. Accepter des images non vérifiées aurait compromis le <a href="../decisions/">contrôle à l’admission</a>. Annuler le réglage de proxy de Kyverno a permis au ReplicaSet de réessayer sans toucher à l’application.</p>
+<p><strong>Rejeu sur un lab neuf uniquement.</strong> Depuis la racine du dépôt, dans un shell dédié après <code>task up</code>, attendez l’événement du ReplicaSet avant de rétablir la connexion.</p>
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">KUBECONFIG</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/.kube/config"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">HELM_CONFIG_HOME</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/.helm"</span><span class="w"> </span><span class="nv">HELM_CACHE_HOME</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/.helm/cache"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">HELM_DATA_HOME</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/.helm/data"</span><span class="w"> </span><span class="nv">HELM_REPOSITORY_CONFIG</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/.helm/repositories.yaml"</span>
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>helm<span class="w"> </span>upgrade<span class="w"> </span>kyverno<span class="w"> </span>kyverno<span class="w"> </span>--repo<span class="w"> </span>https://kyverno.github.io/kyverno<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--version<span class="w"> </span><span class="m">3</span>.10.0<span class="w"> </span>-n<span class="w"> </span>kyverno<span class="w"> </span>--reuse-values<span class="w"> </span>--wait<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--set-json<span class="w"> </span><span class="s1">'admissionController.container.extraEnvVars=[{"name":"HTTPS_PROXY","value":"http://127.0.0.1:1"},{"name":"NO_PROXY","value":".svc,.cluster.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"}]'</span>
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>kyverno<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deployment/kyverno-admission-controller
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>demo<span class="w"> </span>scale<span class="w"> </span>deployment/notes<span class="w"> </span>--replicas<span class="o">=</span><span class="m">2</span>
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>demo<span class="w"> </span>get<span class="w"> </span>deploy,rs,pods
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>demo<span class="w"> </span>get<span class="w"> </span>events<span class="w"> </span>--field-selector<span class="w"> </span><span class="nv">reason</span><span class="o">=</span>FailedCreate
+<span class="nv">pod</span><span class="o">=</span><span class="k">$(</span>devbox<span class="w"> </span>run<span class="w"> </span>-q<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>demo<span class="w"> </span>get<span class="w"> </span>pod<span class="w"> </span>-l<span class="w"> </span><span class="nv">app</span><span class="o">=</span>notes<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.items[0].metadata.name}'</span><span class="k">)</span>
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>get<span class="w"> </span>--raw<span class="w"> </span><span class="s2">"/api/v1/namespaces/demo/pods/</span><span class="si">${</span><span class="nv">pod</span><span class="si">}</span><span class="s2">:8080/proxy/healthz"</span>
+</code></pre></div>
+<p><strong>Retour à la normale.</strong> Les deux pods sont devenus prêts avec le même digest. Le dernier test a confirmé que Kyverno refusait toujours une image non signée.</p>
+<div class="highlight"><pre><span></span><code>devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>helm<span class="w"> </span>rollback<span class="w"> </span>kyverno<span class="w"> </span><span class="m">1</span><span class="w"> </span>-n<span class="w"> </span>kyverno<span class="w"> </span>--wait
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>demo<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deployment/notes<span class="w"> </span>--timeout<span class="o">=</span>200s
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>demo<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-l<span class="w"> </span><span class="nv">app</span><span class="o">=</span>notes<span class="w"> </span>-o<span class="w"> </span><span class="s1">'custom-columns=READY:.status.containerStatuses[0].ready,IMAGE:.spec.containers[0].image'</span>
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>task<span class="w"> </span>demo:unsigned
+</code></pre></div>
 <h2 id="verifier-les-controles">Vérifier les contrôles<a class="headerlink" href="#verifier-les-controles" title="Permanent link">#</a></h2>
 <p>Six scénarios, à jouer après <code>task up</code>. Chaque commande échoue si la réaction attendue n'a pas lieu : <code>task verify</code> les enchaîne tous.</p>
 <p><img alt="task verify : neuf contrôles réussis" src="../img/verify.png" /></p>

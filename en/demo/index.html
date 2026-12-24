@@ -406,10 +406,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#sarif" class="md-nav__link">
+  <a href="#admission" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Semgrep passed but publication stopped
+        Deliberate failure injection in the lab — a healthy API that cannot scale
       
     </span>
   </a>
@@ -587,10 +587,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#sarif" class="md-nav__link">
+  <a href="#admission" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Semgrep passed but publication stopped
+        Deliberate failure injection in the lab — a healthy API that cannot scale
       
     </span>
   </a>
@@ -673,11 +673,31 @@
 
 
 <h1 id="demo">Demo<a class="headerlink" href="#demo" title="Permanent link">#</a></h1>
-<h2 id="sarif">Semgrep passed but publication stopped<a class="headerlink" href="#sarif" title="Permanent link">#</a></h2>
-<p><strong>What broke.</strong> On the <a href="https://github.com/naqa92-portfolio-projects/devsecops-lab/actions/runs/50484085341/job/155772245289">first run</a>, the scan passed. GitHub Code Scanning then rejected its SARIF report with <code>invalid security severity value, is not a number: Medium</code>. The image and publication jobs were skipped.</p>
-<p><strong>What I changed.</strong> I traced the failure to the report upload and <a href="https://github.com/naqa92-portfolio-projects/devsecops-lab/commit/652e7d3ee98d3a56583ff1edff1a0fc8d05690d2">replaced the Python rule pack</a> <code>p/bandit</code> with <code>p/python</code> and <code>r/python.lang.security.audit</code>. I kept the Dockerfile and GitHub Actions rules, the blocking scan and the upload.</p>
-<p><strong>Why.</strong> The consumer expected a numeric severity. Ignoring upload errors would allow a release with missing findings in GitHub. Changing rule packs also changes coverage, so a successful upload proves compatibility, not identical detection.</p>
-<p><strong>Recovery.</strong> The <a href="https://github.com/naqa92-portfolio-projects/devsecops-lab/actions/runs/50484277795/job/155773865164">next code job</a> passed both steps and the <a href="https://github.com/naqa92-portfolio-projects/devsecops-lab/actions/runs/50484277795/job/155773839862">publication job</a> succeeded. Locally, <code>devbox run -- task scan:code</code> produces <code>.reports/code.sarif</code>. Only the upload checks GitHub’s acceptance.</p>
+<h2 id="admission">Deliberate failure injection in the lab — a healthy API that cannot scale<a class="headerlink" href="#admission" title="Permanent link">#</a></h2>
+<p>This exercise deliberately makes the registry unreachable from Kyverno on a disposable kind cluster. <a href="https://www.githubstatus.com/incidents/b88q5hs9vljn">GitHub reported registry errors on December 10, 2026</a> following a network disruption that overloaded its DNS service. The lab simulates the loss of connectivity with an unreachable outbound proxy. It does not recreate GitHub’s internal failure.</p>
+<p><strong>Impact.</strong> After a request for a second replica of the same version, the Deployment showed <code>1/2</code> ready. The original pod’s <code>/healthz</code> still returned <code>{"status": "ok"}</code>. Losing that pod would have left the service without a replacement.</p>
+<p><strong>Diagnosis.</strong> An image pull failure would leave a pod to inspect. The ReplicaSet wanted two pods and only one existed. Its <code>FailedCreate</code> event showed the admission webhook failing to resolve the digest at <code>https://ghcr.io/v2/</code> with <code>proxyconnect</code> and <code>connection refused</code>. <a href="https://github.com/kyverno/kyverno/blob/v1.20.0/pkg/cel/policies/ivpol/engine/engine.go#L291-L320">Kyverno v1.20.0</a> failed while resolving the tag, before the kubelet could pull the image.</p>
+<p><strong>Why restore connectivity?</strong> Restarting the healthy pod risked losing the only serving instance. Allowing unverified images would undermine the <a href="../decisions/">admission policy</a>. Rolling back Kyverno’s proxy setting let the ReplicaSet retry without changing the app.</p>
+<p><strong>Replay on a fresh lab only.</strong> Run in a separate shell from the repository root after <code>task up</code>. Wait for the ReplicaSet event before restoring connectivity.</p>
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">KUBECONFIG</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/.kube/config"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">HELM_CONFIG_HOME</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/.helm"</span><span class="w"> </span><span class="nv">HELM_CACHE_HOME</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/.helm/cache"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">HELM_DATA_HOME</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/.helm/data"</span><span class="w"> </span><span class="nv">HELM_REPOSITORY_CONFIG</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/.helm/repositories.yaml"</span>
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>helm<span class="w"> </span>upgrade<span class="w"> </span>kyverno<span class="w"> </span>kyverno<span class="w"> </span>--repo<span class="w"> </span>https://kyverno.github.io/kyverno<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--version<span class="w"> </span><span class="m">3</span>.10.0<span class="w"> </span>-n<span class="w"> </span>kyverno<span class="w"> </span>--reuse-values<span class="w"> </span>--wait<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--set-json<span class="w"> </span><span class="s1">'admissionController.container.extraEnvVars=[{"name":"HTTPS_PROXY","value":"http://127.0.0.1:1"},{"name":"NO_PROXY","value":".svc,.cluster.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"}]'</span>
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>kyverno<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deployment/kyverno-admission-controller
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>demo<span class="w"> </span>scale<span class="w"> </span>deployment/notes<span class="w"> </span>--replicas<span class="o">=</span><span class="m">2</span>
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>demo<span class="w"> </span>get<span class="w"> </span>deploy,rs,pods
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>demo<span class="w"> </span>get<span class="w"> </span>events<span class="w"> </span>--field-selector<span class="w"> </span><span class="nv">reason</span><span class="o">=</span>FailedCreate
+<span class="nv">pod</span><span class="o">=</span><span class="k">$(</span>devbox<span class="w"> </span>run<span class="w"> </span>-q<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>demo<span class="w"> </span>get<span class="w"> </span>pod<span class="w"> </span>-l<span class="w"> </span><span class="nv">app</span><span class="o">=</span>notes<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.items[0].metadata.name}'</span><span class="k">)</span>
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>get<span class="w"> </span>--raw<span class="w"> </span><span class="s2">"/api/v1/namespaces/demo/pods/</span><span class="si">${</span><span class="nv">pod</span><span class="si">}</span><span class="s2">:8080/proxy/healthz"</span>
+</code></pre></div>
+<p><strong>Recovery.</strong> Both pods became ready with the same digest. The final check confirmed that Kyverno still rejected an unsigned image.</p>
+<div class="highlight"><pre><span></span><code>devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>helm<span class="w"> </span>rollback<span class="w"> </span>kyverno<span class="w"> </span><span class="m">1</span><span class="w"> </span>-n<span class="w"> </span>kyverno<span class="w"> </span>--wait
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>demo<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deployment/notes<span class="w"> </span>--timeout<span class="o">=</span>200s
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>demo<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-l<span class="w"> </span><span class="nv">app</span><span class="o">=</span>notes<span class="w"> </span>-o<span class="w"> </span><span class="s1">'custom-columns=READY:.status.containerStatuses[0].ready,IMAGE:.spec.containers[0].image'</span>
+devbox<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>task<span class="w"> </span>demo:unsigned
+</code></pre></div>
 <h2 id="testing-the-controls">Testing the controls<a class="headerlink" href="#testing-the-controls" title="Permanent link">#</a></h2>
 <p>Six scenarios, to run after <code>task up</code>. Each command fails if the expected reaction does not happen: <code>task verify</code> runs them all. The lab's own messages are in French.</p>
 <p><img alt="task verify: nine checks passed" src="../../img/verify.png" /></p>

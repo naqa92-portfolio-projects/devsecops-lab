@@ -372,10 +372,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-broke" class="md-nav__link">
+  <a href="#deliberate-failure-injection-in-the-lab" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What broke
+        Deliberate failure injection in the lab
       
     </span>
   </a>
@@ -596,10 +596,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-broke" class="md-nav__link">
+  <a href="#deliberate-failure-injection-in-the-lab" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What broke
+        Deliberate failure injection in the lab
       
     </span>
   </a>
@@ -653,8 +653,8 @@
 <p>In this personal lab I connected an API’s CI pipeline to Kubernetes admission. CI scans the code, inventories components and signs the image. The cluster rejects even a signed image if it came from the wrong workflow (<code>task demo:foreign-signer</code>). <a href="architecture/">Architecture</a>.</p>
 <h2 id="why-i-chose-this-design">Why I chose this design<a class="headerlink" href="#why-i-chose-this-design" title="Permanent link">#</a></h2>
 <p>A signature alone does not tell me who built the image. I use Kyverno to check the publishing workflow’s identity. This saves me managing a private key at the cost of relying on Sigstore and the registry. <a href="decisions/">Design decisions</a>.</p>
-<h2 id="what-broke">What broke<a class="headerlink" href="#what-broke" title="Permanent link">#</a></h2>
-<p>The first release stopped after a successful Semgrep scan. GitHub rejected a severity label in the SARIF report. I changed the Python rules and checked that both the upload and publication succeeded. <a href="demo/#sarif">Diagnosis and recovery</a>.</p>
+<h2 id="deliberate-failure-injection-in-the-lab">Deliberate failure injection in the lab<a class="headerlink" href="#deliberate-failure-injection-in-the-lab" title="Permanent link">#</a></h2>
+<p>This exercise deliberately cuts off Kyverno’s access to the registry. The API still responds, but scaling stalls at one of two replicas. There is no second pod to inspect. The decisive clue is a <code>FailedCreate</code> event on the ReplicaSet. <a href="demo/#admission">Diagnosis and recovery</a>.</p>
 <p><img alt="CI workflow: scans, image, then signed publication, all green" src="../img/ci-graph.png" /></p>
 <h2 id="explore-the-lab">Explore the lab<a class="headerlink" href="#explore-the-lab" title="Permanent link">#</a></h2>
 <ul>

@@ -372,10 +372,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#ce-qui-a-casse" class="md-nav__link">
+  <a href="#panne-volontairement-provoquee-en-lab" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Ce qui a cassé
+        Panne volontairement provoquée en lab
       
     </span>
   </a>
@@ -596,10 +596,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#ce-qui-a-casse" class="md-nav__link">
+  <a href="#panne-volontairement-provoquee-en-lab" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Ce qui a cassé
+        Panne volontairement provoquée en lab
       
     </span>
   </a>
@@ -653,8 +653,8 @@
 <p>Dans ce lab personnel, j’ai relié la CI d’une API à son admission sur Kubernetes. La CI analyse le code, inventorie les composants et signe l’image. Le cluster refuse même une image signée si elle vient du mauvais workflow (<code>task demo:foreign-signer</code>). <a href="architecture/">Voir le parcours</a>.</p>
 <h2 id="pourquoi-ce-choix">Pourquoi ce choix<a class="headerlink" href="#pourquoi-ce-choix" title="Permanent link">#</a></h2>
 <p>Une signature seule ne dit pas qui a construit l’image. Je vérifie l’identité du workflow de publication avec Kyverno. J’évite de gérer une clé privée, au prix d’une dépendance à Sigstore et au registre. <a href="decisions/">Décisions</a>.</p>
-<h2 id="ce-qui-a-casse">Ce qui a cassé<a class="headerlink" href="#ce-qui-a-casse" title="Permanent link">#</a></h2>
-<p>La première publication s’est arrêtée après un scan Semgrep réussi. GitHub rejetait une sévérité textuelle dans le rapport SARIF. J’ai changé les règles Python et vérifié que le rapport puis la publication passaient. <a href="demo/#sarif">Diagnostic et retour à la normale</a>.</p>
+<h2 id="panne-volontairement-provoquee-en-lab">Panne volontairement provoquée en lab<a class="headerlink" href="#panne-volontairement-provoquee-en-lab" title="Permanent link">#</a></h2>
+<p>L’exercice coupe volontairement l’accès de Kyverno au registre. L’API répond toujours, mais la montée en charge reste bloquée à une réplique sur deux. Aucun second pod à inspecter. L’indice décisif est un événement <code>FailedCreate</code> sur le ReplicaSet. <a href="demo/#admission">Diagnostic et retour à la normale</a>.</p>
 <p><img alt="Workflow de la CI : scans, image puis publication signée, tous verts" src="img/ci-graph.png" /></p>
 <h2 id="explorer-le-lab">Explorer le lab<a class="headerlink" href="#explorer-le-lab" title="Permanent link">#</a></h2>
 <ul>
