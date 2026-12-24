@@ -1,5 +1,43 @@
 # Démo
 
+## Panne volontairement provoquée en lab — une API saine qui ne peut plus monter en charge {#admission}
+
+Cet exercice rend volontairement le registre inaccessible depuis Kyverno sur un cluster kind jetable. [Le 10 décembre 2026, GitHub a signalé des erreurs sur ses registres](https://www.githubstatus.com/incidents/b88q5hs9vljn) après une perturbation réseau qui a surchargé son service DNS. Le lab reproduit la perte de connectivité avec un proxy sortant injoignable. Il ne reproduit pas la panne interne de GitHub.
+
+**Impact.** Après la demande d’une deuxième réplique de la même version, le Deployment affichait `1/2` prêt. Le premier pod répondait toujours `{"status": "ok"}` sur `/healthz`. Si ce pod tombait, le service ne pouvait plus le remplacer.
+
+**Diagnostic.** Un échec de téléchargement d’image aurait laissé un pod à inspecter. Le ReplicaSet en demandait deux et un seul existait. Son événement `FailedCreate` indiquait que le webhook d’admission échouait à résoudre le digest sur `https://ghcr.io/v2/` avec `proxyconnect` et `connection refused`. [Kyverno v1.20.0](https://github.com/kyverno/kyverno/blob/v1.20.0/pkg/cel/policies/ivpol/engine/engine.go#L291-L320) bloquait dès la résolution du tag, avant tout téléchargement par le kubelet.
+
+**Pourquoi rétablir la connexion ?** Redémarrer le pod sain risquait de faire tomber la dernière instance disponible. Accepter des images non vérifiées aurait compromis le [contrôle à l’admission](decisions.md). Annuler le réglage de proxy de Kyverno a permis au ReplicaSet de réessayer sans toucher à l’application.
+
+**Rejeu sur un lab neuf uniquement.** Depuis la racine du dépôt, dans un shell dédié après `task up`, attendez l’événement du ReplicaSet avant de rétablir la connexion.
+
+```bash
+export KUBECONFIG="$PWD/.kube/config"
+export HELM_CONFIG_HOME="$PWD/.helm" HELM_CACHE_HOME="$PWD/.helm/cache"
+export HELM_DATA_HOME="$PWD/.helm/data" HELM_REPOSITORY_CONFIG="$PWD/.helm/repositories.yaml"
+devbox run -- helm upgrade kyverno kyverno --repo https://kyverno.github.io/kyverno \
+  --version 3.10.0 -n kyverno --reuse-values --wait \
+  --set-json 'admissionController.container.extraEnvVars=[{"name":"HTTPS_PROXY","value":"http://127.0.0.1:1"},{"name":"NO_PROXY","value":".svc,.cluster.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"}]'
+devbox run -- kubectl -n kyverno rollout status deployment/kyverno-admission-controller
+devbox run -- kubectl -n demo scale deployment/notes --replicas=2
+devbox run -- kubectl -n demo get deploy,rs,pods
+devbox run -- kubectl -n demo get events --field-selector reason=FailedCreate
+pod=$(devbox run -q -- kubectl -n demo get pod -l app=notes -o jsonpath='{.items[0].metadata.name}')
+devbox run -- kubectl get --raw "/api/v1/namespaces/demo/pods/${pod}:8080/proxy/healthz"
+```
+
+**Retour à la normale.** Les deux pods sont devenus prêts avec le même digest. Le dernier test a confirmé que Kyverno refusait toujours une image non signée.
+
+```bash
+devbox run -- helm rollback kyverno 1 -n kyverno --wait
+devbox run -- kubectl -n demo rollout status deployment/notes --timeout=200s
+devbox run -- kubectl -n demo get pods -l app=notes -o 'custom-columns=READY:.status.containerStatuses[0].ready,IMAGE:.spec.containers[0].image'
+devbox run -- task demo:unsigned
+```
+
+## Vérifier les contrôles
+
 Six scénarios, à jouer après `task up`. Chaque commande échoue si la réaction attendue n'a pas lieu : `task verify` les enchaîne tous.
 
 ![task verify : neuf contrôles réussis](img/verify.png)
